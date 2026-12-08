@@ -11,3 +11,6 @@ __pycache__/
 _probe*.py
 _peek.py
 _diag.py
+
+# 本机调试工具（依赖本地 Chrome / 凭据，不进仓库）
+tools/
