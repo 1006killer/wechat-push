@@ -1,0 +1,13 @@
+# 本地密钥，绝不能进仓库
+config.json
+
+# 运行时产物
+out/
+state/
+__pycache__/
+*.pyc
+
+# 临时脚本
+_probe*.py
+_peek.py
+_diag.py

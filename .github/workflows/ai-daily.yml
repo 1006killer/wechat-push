@@ -1,0 +1,47 @@
+name: AI 日报 → 微信
+
+on:
+  schedule:
+    # cron 是 UTC 时间。UTC 0:00 = 北京时间 08:00
+    # GitHub 的定时是排队的，实际触发可能延后几分钟到半小时，属正常
+    - cron: "0 0 * * *"
+  workflow_dispatch: {} # 也可以在 Actions 页面手动点一下立刻跑
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装容错解析依赖
+        run: pip install --quiet lxml
+
+      - name: 抓取 AI 资讯并推送
+        env:
+          # 在仓库 Settings → Secrets and variables → Actions 里配，只填你要用的那条通道
+          SCT_KEY: ${{ secrets.SCT_KEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          TZ_OFFSET: "8"
+        # 写成单行，避免多行 run 块在换行符上出岔子
+        run: python ai_daily_push.py --no-new-only --hours 26 --top 22
+
+      - name: 保留当天日报（构建产物，7 天）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-daily-${{ github.run_id }}
+          path: out/*.md
+          retention-days: 7
+          if-no-files-found: ignore

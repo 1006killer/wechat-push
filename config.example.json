@@ -1,0 +1,15 @@
+{
+  "_说明": "复制成 config.json 后填写；env 里同名变量优先级更高。只用一条通道就只填一条。",
+
+  "_1_Server酱": "https://sct.ftqq.com → 微信扫码登录 → SendKey，形如 SCTxxxxxx",
+  "sct_key": "",
+
+  "_2_PushPlus": "https://www.pushplus.plus → 微信扫码登录 → 一对一推送 → token",
+  "pushplus_token": "",
+
+  "_3_企业微信群机器人": "群聊右上角 → 群机器人 → 添加 → 复制 Webhook 地址",
+  "wecom_webhook": "",
+
+  "_4_Bark_iOS可选": "形如 https://api.day.app/你的KEY",
+  "bark_url": ""
+}
