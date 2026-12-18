@@ -29,6 +29,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -184,6 +185,26 @@ def strip_html(s: str) -> str:
 def clip(s: str, n: int) -> str:
     s = (s or "").strip()
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def disp_width(s: str) -> int:
+    """显示宽度：中文/全角算 2 格，英文算 1 格。手机上按这个算行宽才准。"""
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
+
+
+def clip_disp(s: str, max_w: int) -> str:
+    """按显示宽度截断，保证标题在手机上一行放得下。"""
+    s = re.sub(r"\s+", " ", (s or "")).strip()
+    if disp_width(s) <= max_w:
+        return s
+    out, w = [], 0
+    for c in s:
+        cw = 2 if unicodedata.east_asian_width(c) in "WF" else 1
+        if w + cw > max_w - 1:
+            break
+        out.append(c)
+        w += cw
+    return "".join(out).rstrip(" ，。；、,.;:：") + "…"
 
 
 def parse_dt(text: str):
@@ -419,17 +440,19 @@ def render(items: list[dict], now: datetime, hours: int, src_ok: int, src_total:
     top_ids = {id(p) for p in top}
     rest = [i for i in items if id(i) not in top_ids]
 
-    lines = [f"# 🤖 AI 日报 · {local:%Y-%m-%d}", ""]
-    lines.append(f"> 过去 {hours} 小时 · {src_ok}/{src_total} 源有更新 · 精选 {len(items)} 条 · {local:%H:%M} 生成")
-    lines.append("")
+    # 手机端：正文不放 h1（通知标题已经有了），每条信息标题即链接，点一下直达原文
+    lines = [
+        f"> {local:%m-%d %H:%M} · 过去 {hours} 小时 · {src_ok}/{src_total} 源有更新 · {len(items)} 条",
+        "",
+    ]
 
     if top:
         lines += ["## 🔥 今日必看", ""]
         for n, it in enumerate(top, 1):
-            lines.append(f"**{n}. {it['title']}**")
+            lines.append(f"### {n}. [{clip_disp(it['title'], 120)}]({it['link']})")
             if it.get("summary"):
-                lines.append(f"> {clip(it['summary'], 130)}")
-            lines.append(f"> `{it['source']}` · {to_local(it['dt']):%m-%d %H:%M} · [原文]({it['link']})")
+                lines.append(clip_disp(it["summary"], 70))
+            lines.append(f"{it['source']} · {to_local(it['dt']):%m-%d %H:%M}")
             lines.append("")
 
     for cat in CAT_ORDER:
@@ -439,14 +462,11 @@ def render(items: list[dict], now: datetime, hours: int, src_ok: int, src_total:
             continue
         lines += [f"## {CAT_TITLE[cat]}", ""]
         for it in group:
-            lines.append(f"- [{it['title']}]({it['link']})")
-            if it.get("summary"):
-                lines.append(f"  {clip(it['summary'], 95)}")
-            lines.append(f"  `{it['source']}` · {to_local(it['dt']):%m-%d %H:%M}")
-            lines.append("")
+            lines.append(f"- [{clip_disp(it['title'], 110)}]({it['link']})")
+            lines.append(f"  {it['source']} · {to_local(it['dt']):%m-%d %H:%M}")
+        lines.append("")
 
-    lines += ["---", "_由 ai_daily_push.py 自动生成_"]
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip() + "\n"
 
 
 # ---------------------------------------------------------------- 推送
